@@ -1479,6 +1479,10 @@ const CHAPTERS = [
   {
     "number": 369,
     "title": "Chapter 369 - Resonance"
+  },
+  {
+    "number": 371,
+    "title": "Chapter 371"
   }
 
 ];

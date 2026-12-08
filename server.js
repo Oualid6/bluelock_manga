@@ -440,6 +440,7 @@ function serveIndexWithSeo(req, res, pageType, param = null, langCode = 'EN', la
     } else if (pageType === 'chapter') {
       const chNum  = parseInt(param);
       const chData = CHAPTERS_LIST.find(c => c.number === chNum);
+      const chTitle = chData ? chData.title : `Chapter ${chNum}`;
       const isSoon = chData && chData.status === 'coming-soon';
       pagePath = `/${langPrefix}/chapter/${chNum}`;
       if (chNum === 364) {
@@ -448,8 +449,12 @@ function serveIndexWithSeo(req, res, pageType, param = null, langCode = 'EN', la
       } else if (isSoon) {
         title = `Blue Lock Chapter ${chNum} - Manga Online | Blue Lock Reader`;
         desc  = `Blue Lock Chapter ${chNum} is coming soon. Join our Telegram group to get notified when the new chapter is released.`;
+      } else if (chTitle === `Chapter ${chNum}`) {
+        const arc = ARCS.find(a => chNum >= a.start && chNum <= a.end);
+        const arcName = arc ? getArcName(arc.id, langCode) : '';
+        title = `Read Blue Lock Chapter ${chNum} Online Free | Blue Lock Reader`;
+        desc  = `Read Blue Lock Chapter ${chNum} online for free in English.${arcName ? ` Part of the ${arcName}.` : ''} High-quality scans.`;
       } else {
-        const chTitle = chData ? chData.title : `Chapter ${chNum}`;
         const arc = ARCS.find(a => chNum >= a.start && chNum <= a.end);
         const arcName = arc ? getArcName(arc.id, langCode) : '';
         title = t('seo_title_chapter', langCode).replace('{ch}', chNum).replace('{title}', chTitle).replace('{arc}', arcName);
@@ -519,9 +524,10 @@ function serveIndexWithSeo(req, res, pageType, param = null, langCode = 'EN', la
       const chNum = parseInt(param);
       const chData = CHAPTERS_LIST.find(c => c.number === chNum);
       const chTitle = chData ? chData.title : `Chapter ${chNum}`;
-      const prevNum = chNum > 1 ? chNum - 1 : null;
-      const maxCh   = CHAPTERS_LIST.length > 0 ? CHAPTERS_LIST[CHAPTERS_LIST.length - 1].number : 364;
-      const nextNum = chNum < maxCh ? chNum + 1 : null;
+      const navList = CHAPTERS_LIST.filter(c => Number.isInteger(c.number));
+      const navIdx  = navList.findIndex(c => c.number === chNum);
+      const prevNum = navIdx > 0 ? navList[navIdx - 1].number : (chNum > 1 ? chNum - 1 : null);
+      const nextNum = (navIdx >= 0 && navIdx < navList.length - 1) ? navList[navIdx + 1].number : null;
       const articleSchema = {
         "@type": "Article",
         "headline": title,
@@ -599,9 +605,10 @@ function serveIndexWithSeo(req, res, pageType, param = null, langCode = 'EN', la
       const chTitle = chData ? chData.title : `Chapter ${chNum}`;
       const arc = ARCS.find(a => chNum >= a.start && chNum <= a.end);
       const arcName = arc ? getArcName(arc.id, langCode) : '';
-      const prevNum = chNum > 1 ? chNum - 1 : null;
-      const maxCh = CHAPTERS_LIST.length > 0 ? CHAPTERS_LIST[CHAPTERS_LIST.length - 1].number : 364;
-      const nextNum = chNum < maxCh ? chNum + 1 : null;
+      const navList = CHAPTERS_LIST.filter(c => Number.isInteger(c.number));
+      const navIdx = navList.findIndex(c => c.number === chNum);
+      const prevNum = navIdx > 0 ? navList[navIdx - 1].number : (chNum > 1 ? chNum - 1 : null);
+      const nextNum = (navIdx >= 0 && navIdx < navList.length - 1) ? navList[navIdx + 1].number : null;
 
       let ssrChapterHtml = '';
       if (isSoon) {
@@ -628,7 +635,7 @@ function serveIndexWithSeo(req, res, pageType, param = null, langCode = 'EN', la
         ssrChapterHtml = `
       <article class="ssr-chapter-container" style="max-width:900px;margin:2rem auto;padding:1.5rem;background:rgba(10,17,40,0.9);border-radius:12px;color:#f4f4f5;border:1px solid #1e293b;">
         <header style="margin-bottom:1.5rem;">
-          <h1 style="font-size:2rem;font-weight:800;color:#ffffff;margin-bottom:0.5rem;">Blue Lock Chapter ${chNum}: ${chTitle}</h1>
+          <h1 style="font-size:2rem;font-weight:800;color:#ffffff;margin-bottom:0.5rem;">${chTitle === `Chapter ${chNum}` ? `Blue Lock Chapter ${chNum}` : `Blue Lock Chapter ${chNum}: ${chTitle}`}</h1>
           ${arcName ? `<span style="display:inline-block;padding:0.25rem 0.75rem;background:#1e293b;border-radius:9999px;font-size:0.85rem;color:#38bdf8;font-weight:500;">${arcName}</span>` : ''}
         </header>
         <p style="font-size:1.05rem;line-height:1.6;color:#cbd5e1;margin-bottom:1.5rem;">
@@ -910,6 +917,11 @@ const server = http.createServer(async (req, res) => {
       const ext = path.extname(pathname);
       if (!ext) {
         serve404(req, res, langCode, langPrefix);
+      } else if (chTitle === `Chapter ${chNum}`) {
+        const arc = ARCS.find(a => chNum >= a.start && chNum <= a.end);
+        const arcName = arc ? getArcName(arc.id, langCode) : '';
+        title = `Read Blue Lock Chapter ${chNum} Online Free | Blue Lock Reader`;
+        desc  = `Read Blue Lock Chapter ${chNum} online for free in English.${arcName ? ` Part of the ${arcName}.` : ''} High-quality scans.`;
       } else {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('Not Found');

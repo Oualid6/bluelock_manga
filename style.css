@@ -1060,7 +1060,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   align-items: center;
   gap: 4px;
   padding: 0 16px 48px;
-  max-width: 900px;
+  max-width: 1200px;
   margin: 0 auto;
 }
 .reader-page-container {
@@ -1072,6 +1072,9 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   min-height: 200px;
   margin: 0 auto;
 }
+.reader-page-container.is-spread {
+  max-width: 1200px;
+}
 .reader-page-img {
   width: 100%;
   max-width: 800px;
@@ -1080,6 +1083,9 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   border-radius: 4px;
   opacity: 0;
   transition: opacity 0.3s ease-in-out;
+}
+.reader-page-img.is-spread {
+  max-width: 100%;
 }
 .reader-page-img.loaded {
   opacity: 1;
@@ -1779,14 +1785,16 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .btn-ch361,
 .btn-ch362,
 .btn-ch365,
-.btn-ch369 {
+.btn-ch369,
+.btn-ch371 {
   border-color: rgba(56, 189, 248, 0.4);
   background: rgba(56, 189, 248, 0.08);
 }
 .btn-ch361:hover,
 .btn-ch362:hover,
 .btn-ch365:hover,
-.btn-ch369:hover {
+.btn-ch369:hover,
+.btn-ch371:hover {
   background: rgba(56, 189, 248, 0.16);
   border-color: var(--gold);
 }

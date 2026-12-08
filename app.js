@@ -512,12 +512,15 @@ function readChapter(chNum, updateHash = true) {
   document.title = newTitle;
   trackPageView(`/chapter/${chNum}`, newTitle);
 
-  readerChIndicator.textContent = `${chNum} / ${CHAPTERS.length}`;
+  const navChapters = getNavigableChapters();
+  const navIdx = navChapters.findIndex(c => c.number === chNum);
+  const maxNavNum = navChapters.length > 0 ? navChapters[navChapters.length - 1].number : CHAPTERS.length;
+  readerChIndicator.textContent = `${chNum} / ${maxNavNum}`;
   
-  prevChBtn.disabled = chNum <= 1;
-  prevChBtn2.disabled = chNum <= 1;
-  nextChBtn.disabled = chNum >= CHAPTERS.length;
-  nextChBtn2.disabled = chNum >= CHAPTERS.length;
+  prevChBtn.disabled = navIdx <= 0;
+  prevChBtn2.disabled = navIdx <= 0;
+  nextChBtn.disabled = navIdx < 0 || navIdx >= navChapters.length - 1;
+  nextChBtn2.disabled = navIdx < 0 || navIdx >= navChapters.length - 1;
 
   const arc = ARCS.find(a => chNum >= a.start && chNum <= a.end);
   const lang = currentState.currentLang || 'EN';
@@ -664,12 +667,27 @@ async function loadChapterPages(chNum, sessionSignal) {
     img.alt = `Blue Lock Chapter ${chNum}: "${chTitleText}" — Page ${idx + 1}`;
     img.decoding = 'async';
 
+    const isSpreadCandidate = (chNum === 371 && idx === 1) || /_371_2\.jpg$/i.test(rawUrl);
+    if (isSpreadCandidate) {
+      img.width = 1600;
+      img.height = 1148;
+      pageContainer.classList.add('is-spread');
+      img.classList.add('is-spread');
+    }
+
     const fallbackProxyUrl = `/proxy-image?url=${encodeURIComponent(rawUrl)}`;
-    const proxiedUrl = `/.netlify/images?url=${encodeURIComponent(rawUrl)}&w=800&q=80&format=auto`;
+    const targetWidth = isSpreadCandidate ? 1600 : 800;
+    const proxiedUrl = `/.netlify/images?url=${encodeURIComponent(rawUrl)}&w=${targetWidth}&q=80&format=auto`;
 
     const handleLoadSuccess = () => {
       if (skeleton.parentNode) {
         skeleton.remove();
+      }
+      if (img.naturalWidth > img.naturalHeight) {
+        pageContainer.classList.add('is-spread');
+        img.classList.add('is-spread');
+        img.width = img.naturalWidth;
+        img.height = img.naturalHeight;
       }
       img.classList.add('loaded');
     };
@@ -734,10 +752,17 @@ async function loadChapterPages(chNum, sessionSignal) {
   renderSuggestedChapters(chNum);
 }
 
+function getNavigableChapters() {
+  return CHAPTERS.filter(c => Number.isInteger(c.number));
+}
+
 function navigateChapter(direction) {
-  const targetCh = currentState.currentChapter + direction;
-  if (targetCh >= 1 && targetCh <= CHAPTERS.length) {
-    navigateTo(`/chapter/${targetCh}`);
+  const navChapters = getNavigableChapters();
+  const idx = navChapters.findIndex(c => c.number === currentState.currentChapter);
+  if (idx === -1) return;
+  const target = navChapters[idx + direction];
+  if (target) {
+    navigateTo(`/chapter/${target.number}`);
   }
 }
 
@@ -752,8 +777,10 @@ function renderSuggestedChapters(chNum) {
 
   const suggestions = [];
 
-  const prevNum = chNum > 1 ? chNum - 1 : null;
-  const nextNum = chNum < CHAPTERS.length ? chNum + 1 : null;
+  const navChapters = getNavigableChapters();
+  const navIdx = navChapters.findIndex(c => c.number === chNum);
+  const prevNum = navIdx > 0 ? navChapters[navIdx - 1].number : null;
+  const nextNum = (navIdx >= 0 && navIdx < navChapters.length - 1) ? navChapters[navIdx + 1].number : null;
 
   if (prevNum) {
     const prev = CHAPTERS.find(c => c.number === prevNum);
@@ -922,7 +949,7 @@ const TRANSLATIONS = {
     nav_chapters: "Chapters",
     nav_about: "About",
     search_placeholder: "Search chapters…",
-    hero_ongoing: "Ongoing · Chapter 369",
+    hero_ongoing: "Ongoing · Chapter 371",
     hero_by: "by",
     hero_desc: "Following Japan's disappointing exit at the 2018 World Cup, the Japanese Football Union initiates a revolutionary experiment: Blue Lock. 300 elite high school strikers are locked in a battle royale to forge Japan's ultimate egotistical striker.",
     btn_start_reading: "Start Reading",
@@ -931,6 +958,7 @@ const TRANSLATIONS = {
     btn_ch362: "Chapter 362 →",
     btn_ch365: "Chapter 365 →",
     btn_ch369: "Chapter 369 →",
+    btn_ch371: "Chapter 371 →",
     badge_soon: "SOON",
     stats_chapters: "Chapters",
     stats_since: "Since",
@@ -954,7 +982,7 @@ const TRANSLATIONS = {
     about_genre: "Genre",
     about_genre_val: "Sports, Action, Drama",
     cl_title: "All Chapters",
-    cl_subtitle: "370 chapters available · Ongoing",
+    cl_subtitle: "371 chapters available · Ongoing",
     cl_search_placeholder: "Search chapter number or title…",
     sort_newest: "Newest First",
     sort_oldest: "Oldest First",
@@ -1030,7 +1058,7 @@ const TRANSLATIONS = {
     nav_chapters: "Chapitres",
     nav_about: "À propos",
     search_placeholder: "Rechercher des chapitres…",
-    hero_ongoing: "En cours · Chapitre 369",
+    hero_ongoing: "En cours · Chapitre 371",
     hero_by: "par",
     hero_desc: "Après l'élimination du Japon lors de la Coupe du Monde 2018, l'Union Japonaise de Football lance un projet révolutionnaire : le Blue Lock. 300 attaquants lycéens s'affrontent pour devenir le meilleur buteur égoïste du monde.",
     btn_start_reading: "Commencer la lecture",
@@ -1039,6 +1067,7 @@ const TRANSLATIONS = {
     btn_ch362: "Chapitre 362 →",
     btn_ch365: "Chapitre 365 →",
     btn_ch369: "Chapitre 369 →",
+    btn_ch371: "Chapitre 371 →",
     stats_chapters: "Chapitres",
     stats_since: "Depuis",
     stats_rating: "Note",
@@ -1061,7 +1090,7 @@ const TRANSLATIONS = {
     about_genre: "Genre",
     about_genre_val: "Sports, Action, Drame",
     cl_title: "Tous les Chapitres",
-    cl_subtitle: "370 chapitres disponibles · En cours",
+    cl_subtitle: "371 chapitres disponibles · En cours",
     cl_search_placeholder: "Numéro ou titre du chapitre…",
     sort_newest: "Plus récents",
     sort_oldest: "Plus anciens",
@@ -1137,7 +1166,7 @@ const TRANSLATIONS = {
     nav_chapters: "Capítulos",
     nav_about: "Acerca de",
     search_placeholder: "Buscar capítulos…",
-    hero_ongoing: "En emisión · Capítulo 369",
+    hero_ongoing: "En emisión · Capítulo 371",
     hero_by: "por",
     hero_desc: "Tras la eliminación de Japón en el Mundial 2018, la Unión Japonesa de Fútbol inicia un experimento revolucionario: Blue Lock. 300 delanteros juveniles compiten para forjar al mejor delantero egoísta del mundo.",
     btn_start_reading: "Empezar a leer",
@@ -1146,6 +1175,7 @@ const TRANSLATIONS = {
     btn_ch362: "Capítulo 362 →",
     btn_ch365: "Capítulo 365 →",
     btn_ch369: "Capítulo 369 →",
+    btn_ch371: "Capítulo 371 →",
     stats_chapters: "Capítulos",
     stats_since: "Desde",
     stats_rating: "Calificación",
@@ -1168,7 +1198,7 @@ const TRANSLATIONS = {
     about_genre: "Género",
     about_genre_val: "Deportes, Acción, Drama",
     cl_title: "Todos los Capítulos",
-    cl_subtitle: "370 capítulos disponibles · En emisión",
+    cl_subtitle: "371 capítulos disponibles · En emisión",
     cl_search_placeholder: "Buscar por número o título…",
     sort_newest: "Más recientes",
     sort_oldest: "Más antiguos",
@@ -1244,7 +1274,7 @@ const TRANSLATIONS = {
     nav_chapters: "Kapitel",
     nav_about: "Über uns",
     search_placeholder: "Kapitel suchen…",
-    hero_ongoing: "Laufend · Kapitel 369",
+    hero_ongoing: "Laufend · Kapitel 371",
     hero_by: "von",
     hero_desc: "Nach Japans enttäuschendem Ausscheiden bei der WM 2018 startet der japanische Fußballverband das Experiment Blue Lock: 300 Oberschul-Stürmer kämpfen um den Titel des ultimativen egoistischen Stürmers.",
     btn_start_reading: "Jetzt lesen",
@@ -1253,6 +1283,7 @@ const TRANSLATIONS = {
     btn_ch362: "Kapitel 362 →",
     btn_ch365: "Kapitel 365 →",
     btn_ch369: "Kapitel 369 →",
+    btn_ch371: "Kapitel 371 →",
     stats_chapters: "Kapitel",
     stats_since: "Seit",
     stats_rating: "Bewertung",
@@ -1275,7 +1306,7 @@ const TRANSLATIONS = {
     about_genre: "Genre",
     about_genre_val: "Sport, Action, Drama",
     cl_title: "Alle Kapitel",
-    cl_subtitle: "370 Kapitel verfügbar · Laufend",
+    cl_subtitle: "371 Kapitel verfügbar · Laufend",
     cl_search_placeholder: "Kapitelnummer oder Titel suchen…",
     sort_newest: "Neueste zuerst",
     sort_oldest: "Älteste zuerst",
@@ -1351,7 +1382,7 @@ const TRANSLATIONS = {
     nav_chapters: "Bölümler",
     nav_about: "Hakkında",
     search_placeholder: "Bölüm ara…",
-    hero_ongoing: "Devam Ediyor · Bölüm 369",
+    hero_ongoing: "Devam Ediyor · Bölüm 371",
     hero_by: "yazan",
     hero_desc: "Japonya'nın 2018 Dünya Kupası'ndaki başarısızlığının ardından Japonya Futbol Federasyonu radikal bir proje başlatır: Blue Lock. 300 genç forvet, dünyanın en egoist golcüsü olmak için yarışır.",
     btn_start_reading: "Okumaya Başla",
@@ -1360,6 +1391,7 @@ const TRANSLATIONS = {
     btn_ch362: "Bölüm 362 →",
     btn_ch365: "Bölüm 365 →",
     btn_ch369: "Bölüm 369 →",
+    btn_ch371: "Bölüm 371 →",
     stats_chapters: "Bölüm",
     stats_since: "Çıkış",
     stats_rating: "Puan",
@@ -1382,7 +1414,7 @@ const TRANSLATIONS = {
     about_genre: "Tür",
     about_genre_val: "Spor, Aksiyon, Dram",
     cl_title: "Tüm Bölümler",
-    cl_subtitle: "370 bölüm mevcut · Devam ediyor",
+    cl_subtitle: "371 bölüm mevcut · Devam ediyor",
     cl_search_placeholder: "Bölüm numarası veya başlık ara…",
     sort_newest: "En Yeniler",
     sort_oldest: "En Eskiler",
@@ -1458,7 +1490,7 @@ const TRANSLATIONS = {
     nav_chapters: "全話一覧",
     nav_about: "作品概要",
     search_placeholder: "エピソード検索…",
-    hero_ongoing: "連載中 · 第 369 話",
+    hero_ongoing: "連載中 · 第 371 話",
     hero_by: "原作・漫画",
     hero_desc: "2018年W杯での敗退を受け、日本フットボール連合はW杯優勝のために「ブルーロック（青い監獄）」プロジェクトを立ち上げる。300人の高校生FWが世界一のエゴイストストライカーを目指す。",
     btn_start_reading: "第1話から読む",
@@ -1467,6 +1499,7 @@ const TRANSLATIONS = {
     btn_ch362: "第 362 話 →",
     btn_ch365: "第 365 話 →",
     btn_ch369: "第 369 話 →",
+    btn_ch371: "第 371 話 →",
     stats_chapters: "話数",
     stats_since: "連載開始",
     stats_rating: "評価",
@@ -1489,7 +1522,7 @@ const TRANSLATIONS = {
     about_genre: "ジャンル",
     about_genre_val: "スポーツ、アクション、ドラマ",
     cl_title: "全話一覧",
-    cl_subtitle: "370話公開中 · 連載中",
+    cl_subtitle: "371話公開中 · 連載中",
     cl_search_placeholder: "話数やタイトルで検索…",
     sort_newest: "新しい順",
     sort_oldest: "古い順",
@@ -1565,7 +1598,7 @@ const TRANSLATIONS = {
     nav_chapters: "الفصول",
     nav_about: "حول المانجا",
     search_placeholder: "بحث عن فصل…",
-    hero_ongoing: "مستمرة · الفصل 369",
+    hero_ongoing: "مستمرة · الفصل 371",
     hero_by: "تأليف",
     hero_desc: "بعد الخروج المخيب لليابان من كأس العالم 2018، يبدأ اتحاد كرة القدم الياباني مشروع 'بلولوك'. 300 مهاجم شاب يتنافسون في معركة ليصبح أحدهم الهداف الأنانية الأول في العالم.",
     btn_start_reading: "ابدأ القراءة",
@@ -1574,6 +1607,7 @@ const TRANSLATIONS = {
     btn_ch362: "الفصل 362 →",
     btn_ch365: "الفصل 365 →",
     btn_ch369: "الفصل 369 →",
+    btn_ch371: "الفصل 371 →",
     stats_chapters: "فصل",
     stats_since: "منذ",
     stats_rating: "التقييم",
@@ -1596,7 +1630,7 @@ const TRANSLATIONS = {
     about_genre: "التصنيف",
     about_genre_val: "رياضة، أكشن، دراما",
     cl_title: "جميع الفصول",
-    cl_subtitle: "370 فصل متوفر · مستمرة",
+    cl_subtitle: "371 فصل متوفر · مستمرة",
     cl_search_placeholder: "ابحث برقم الفصل أو العنوان…",
     sort_newest: "الأحدث أولاً",
     sort_oldest: "الأقدم أولاً",
@@ -1775,7 +1809,7 @@ function translateUI() {
 
 function updateDynamicUi() {
   const availableChapters = CHAPTERS.filter(c => c.status !== 'coming-soon');
-  const latestNum = availableChapters.length > 0 ? availableChapters[availableChapters.length - 1].number : 369;
+  const latestNum = availableChapters.length > 0 ? availableChapters[availableChapters.length - 1].number : 371;
   const totalCount = CHAPTERS.length;
 
   const countEl = document.getElementById('stat-chapters-count');
@@ -1801,7 +1835,10 @@ function updateClientSeo() {
     const chNum = currentState.currentChapter;
     const chData = CHAPTERS.find(c => c.number === chNum);
 
-    if (chNum === 369) {
+    if (chNum === 371) {
+      document.title = "Read Blue Lock Chapter 371 Online Free | Blue Lock Reader";
+      setMeta('description', "Read Blue Lock Chapter 371 online for free in English. Part of the Neo Egoist League Arc. High-quality scans.");
+    } else if (chNum === 369) {
       document.title = "Blue Lock Chapter 369 - Resonance | Blue Lock Reader";
       setMeta('description', "Read Blue Lock Chapter 369 - Resonance online. Continue reading the latest Blue Lock manga chapter on Blue Lock Reader.");
     } else if (chData && chData.status === 'coming-soon') {
@@ -1847,7 +1884,7 @@ function readLatestChapter() {
   } else if (CHAPTERS.length > 0) {
     readChapter(CHAPTERS[CHAPTERS.length - 1].number);
   } else {
-    readChapter(369);
+    readChapter(371);
   }
 }
 
